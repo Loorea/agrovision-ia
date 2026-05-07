@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroVision AI – Monitoramento</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
+</head>
+<body>
+
+<header>
+  <span class="logo">AgroVision AI</span>
+  <span class="subtitle">Monitoramento com Visão Computacional + Agente LLM Local</span>
+  <span class="badge">YOLO · Ollama · FastAPI</span>
+</header>
+
+<main>
+
+  <!-- ── Coluna de vídeo ─────────────────────────────────── -->
+  <section class="card video-col">
+    <div class="card-header">
+      <span class="dot" id="cam-dot"></span>
+      Camera ao vivo
+    </div>
+    <div class="video-wrapper">
+      <img src="/video_feed" alt="Stream de vídeo" loading="lazy" />
+      <span class="cam-label">AgroVision · YOLO v8n</span>
+      <span class="cam-status offline" id="cam-status-badge">● Verificando…</span>
+    </div>
+  </section>
+
+  <!-- ── Chat / Agente ──────────────────────────────────── -->
+  <section class="card chat-col">
+    <div class="card-header">
+      <span class="dot warn"></span>
+      Agente AgroVision
+    </div>
+
+    <div class="quick-prompts">
+      <button class="quick-prompt-btn"
+        data-prompt="Leia os eventos recentes, avalie o risco e recomende a próxima ação.">
+        Análise geral
+      </button>
+      <button class="quick-prompt-btn"
+        data-prompt="O que foi detectado nos últimos eventos?">
+        Últimos eventos
+      </button>
+      <button class="quick-prompt-btn"
+        data-prompt="Existe algum padrão no monitoramento atual?">
+        Padrões
+      </button>
+      <button class="quick-prompt-btn"
+        data-prompt="Qual deve ser a próxima ação?">
+        Próxima ação
+      </button>
+      <button class="quick-prompt-btn"
+        data-prompt="Avalie o risco operacional agora.">
+        Risco
+      </button>
+    </div>
+
+    <div id="chat-messages">
+      <div class="message system-info">
+        Agente pronto. Faça uma pergunta ou use os atalhos acima.
+      </div>
+    </div>
+
+    <form class="chat-form" id="chat-form">
+      <input
+        type="text"
+        id="chat-input"
+        placeholder="Pergunte ao agente…"
+        autocomplete="off"
+        maxlength="500"
+      />
+      <button type="submit" id="send-btn">Enviar</button>
+    </form>
+  </section>
+
+  <!-- ── Tabela de eventos ───────────────────────────────── -->
+  <section class="card events-col">
+    <div class="card-header">
+      <span class="dot"></span>
+      Eventos detectados (YOLO)
+    </div>
+    <div class="events-table-wrap">
+      {% if events %}
+      <table>
+        <thead>
+          <tr>
+            <th>Horário</th>
+            <th>Label</th>
+            <th>Confiança</th>
+            <th>Captura</th>
+          </tr>
+        </thead>
+        <tbody id="events-tbody">
+          {% for e in events %}
+          <tr>
+            <td>{{ e.event_time }}</td>
+            <td>
+              <span class="label-badge label-{{ e.label }} label-default">
+                {{ e.label }}
+              </span>
+            </td>
+            <td>
+              <div class="conf-bar-wrap">
+                <div class="conf-bar">
+                  <div class="conf-bar-fill" style="width:{{ (e.confidence * 100)|int }}%"></div>
+                </div>
+                <span class="conf-val">{{ (e.confidence * 100)|int }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if e.image_path %}
+                <a href="{{ e.image_path }}"
+                   rel="noopener noreferrer"
+                   onclick="openLightbox(event, '{{ e.image_path }}')"
+                   style="color:var(--accent);font-size:0.8rem">ver</a>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="no-events">Nenhum evento detectado ainda. O YOLO está processando os frames.</p>
+      {% endif %}
+    </div>
+
+    <!-- Galeria de capturas -->
+    <div class="card-header" style="margin-top:0;border-top:1px solid var(--border);">
+      <span class="dot off"></span>
+      Capturas recentes
+    </div>
+    {% if captures %}
+    <div class="captures-grid">
+      {% for img_path in captures %}
+      <img
+        src="{{ img_path }}"
+        alt="Captura"
+        loading="lazy"
+        onclick="openLightbox(event, '{{ img_path }}')"
+      />
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="no-captures">Nenhuma captura salva ainda.</p>
+    {% endif %}
+  </section>
+
+</main>
+
+<!-- Lightbox -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Captura ampliada">
+  <img id="lightbox-img" src="" alt="Captura ampliada" />
+</div>
+
+<script src="/static/dashboard.js"></script>
+</body>
+</html>
